@@ -119,6 +119,23 @@ export default function SettingsPage() {
           </Card>
         </div>
 
+
+        {/* Logs link */}
+        <div>
+          <SectionTitle>System</SectionTitle>
+          <a href='/admin/logs' style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            background: 'var(--surface)', border: '1px solid var(--border)',
+            borderRadius: 14, padding: '16px', textDecoration: 'none',
+          }}>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Production &amp; Activity Logs</div>
+              <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 3 }}>Full audit trail of all actions</div>
+            </div>
+            <span style={{ color: 'var(--text3)', fontSize: 18 }}>›</span>
+          </a>
+        </div>
+
       </div>
     </Shell>
   );

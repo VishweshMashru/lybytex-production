@@ -187,3 +187,19 @@ export const attendanceRelations = relations(attendance, ({ one }) => ({
   employee: one(employees, { fields: [attendance.employeeId], references: [employees.id] }),
   markedBy: one(user, { fields: [attendance.markedByUserId], references: [user.id] }),
 }));
+
+// Activity log — tracks all significant actions in the app
+export const activityLog = pgTable("activity_log", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  action: text("action").notNull(), // e.g. BATCH_CREATED, HANDOFF_LOGGED, EMPLOYEE_ADDED
+  entity: text("entity").notNull(), // e.g. batch, employee, handoff
+  entityId: text("entity_id"),
+  description: text("description").notNull(),
+  metadata: text("metadata"), // JSON string for extra context
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const activityLogRelations = relations(activityLog, ({ one }) => ({
+  user: one(user, { fields: [activityLog.userId], references: [user.id] }),
+}));

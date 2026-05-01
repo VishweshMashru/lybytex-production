@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+SSH_KEY
+SSH_KEY.pub
+
 # next.js
 /.next/
 /out/
