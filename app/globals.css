@@ -1,0 +1,78 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=DM+Mono:wght@400;500&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0f0f0f;
+  --surface: #181818;
+  --surface2: #212121;
+  --border: #2a2a2a;
+  --border2: #363636;
+  --text: #e2e2e2;
+  --text2: #999;
+  --text3: #4a4a4a;
+  --accent: #f97316;
+  --green: #22c55e;
+  --red: #ef4444;
+  --blue: #60a5fa;
+  --purple: #c084fc;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* prevent horizontal scroll on mobile */
+  overflow-x: hidden;
+  /* safe area for notched phones */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+input, select, textarea {
+  background: var(--surface2) !important;
+  border: 1px solid var(--border2) !important;
+  color: var(--text) !important;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px !important; /* prevent iOS zoom on focus */
+  width: 100%;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input::placeholder, textarea::placeholder { color: var(--text3) !important; }
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(249,115,22,0.12) !important;
+}
+
+select option { background: var(--surface2); color: var(--text); }
+
+/* tap highlight */
+button, a { -webkit-tap-highlight-color: transparent; }
+
+/* Bigger tap targets on mobile */
+button { min-height: 44px; cursor: pointer; }
+
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* recharts dark */
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line { stroke: #252525 !important; }
+.recharts-text { fill: #555 !important; font-size: 11px !important; font-family: 'DM Sans', sans-serif !important; }
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: #1e1e1e !important;
+  border: 1px solid #333 !important;
+  border-radius: 10px !important;
+  font-family: 'DM Sans', sans-serif !important;
+}
