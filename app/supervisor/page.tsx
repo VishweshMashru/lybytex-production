@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Shell from "@/components/Shell";
 import { Card, SectionTitle, Badge } from "@/components/ui";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import TasksWidget from "@/components/TasksWidget";
 
 export default function SupervisorDashboard() {
   const { data: session, isPending } = useSession();
@@ -200,6 +201,13 @@ export default function SupervisorDashboard() {
               </ResponsiveContainer>
             )}
           </Card>
+        </div>
+
+
+        {/* Tasks */}
+        <div>
+          <SectionTitle>Tasks from Admin</SectionTitle>
+          <TasksWidget />
         </div>
 
         {/* Leaderboard */}

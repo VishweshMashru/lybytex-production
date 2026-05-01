@@ -203,3 +203,24 @@ export const activityLog = pgTable("activity_log", {
 export const activityLogRelations = relations(activityLog, ({ one }) => ({
   user: one(user, { fields: [activityLog.userId], references: [user.id] }),
 }));
+
+// Task/Notice board
+export const tasks = pgTable("tasks", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  urgency: text("urgency").notNull().default("medium"), // low | medium | urgent
+  assignedTo: text("assigned_to"), // "supervisor" | "department:{id}" | "all"
+  assignedDeptId: text("assigned_dept_id").references(() => departments.id),
+  status: text("status").notNull().default("open"), // open | done
+  createdByUserId: text("created_by_user_id").notNull().references(() => user.id),
+  dueDate: text("due_date"), // YYYY-MM-DD optional
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const tasksRelations = relations(tasks, ({ one }) => ({
+  createdBy: one(user, { fields: [tasks.createdByUserId], references: [user.id] }),
+  assignedDept: one(departments, { fields: [tasks.assignedDeptId], references: [departments.id] }),
+}));

@@ -70,6 +70,7 @@ export default function LogsPage() {
     const url = `/api/logs?type=${logType}${cursorVal ? `&cursor=${encodeURIComponent(cursorVal)}` : ""}`;
     const res = await fetch(url);
     const data = await res.json();
+    if (!data.items) { if (reset) setLoading(false); else setLoadingMore(false); return; }
     setItems(prev => reset ? data.items : [...prev, ...data.items]);
     setCursor(data.nextCursor);
     setHasMore(data.hasMore);

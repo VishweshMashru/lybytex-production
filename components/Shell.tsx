@@ -8,7 +8,7 @@ interface Props { userName?: string; role?: string; children: React.ReactNode; t
 const adminTabs = [
   { href: "/admin", label: "Home", icon: "▦" },
   { href: "/admin/batches", label: "Batches", icon: "⊞" },
-  { href: "/admin/stone", label: "Stone", icon: "◈" },
+  { href: "/admin/tasks", label: "Tasks", icon: "✓" },
   { href: "/admin/employees", label: "People", icon: "◉" },
   { href: "/admin/settings", label: "Settings", icon: "⚙" },
 ];
