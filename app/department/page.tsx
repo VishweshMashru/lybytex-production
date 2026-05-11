@@ -123,7 +123,7 @@ export default function DepartmentPage() {
               <Select value={form.batchId} onChange={e => setForm(p => ({ ...p, batchId: e.target.value }))} required>
                 <option value="">Select batch...</option>
                 {batches.map(b => (
-                  <option key={b.id} value={b.id}>{b.batchRef} — {b.fabricType?.name} ({b.totalPieces} pcs)</option>
+                  <option key={b.id} value={b.id}>{b.batchRef} — {b.fabricType?.name} ({b.totalMeters}m)</option>
                 ))}
               </Select>
               {selectedBatch && (

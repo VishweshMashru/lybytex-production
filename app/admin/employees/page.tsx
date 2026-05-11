@@ -32,6 +32,8 @@ export default function PeoplePage() {
   const [filterPosition, setFilterPosition] = useState("all");
   const [filterStatus, setFilterStatus] = useState("active");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const emptyForm = { name: "", phone: "", position: "", departmentId: "", employmentType: "permanent", payType: "monthly", payRate: "", dateJoined: "", notes: "" };
   const [form, setForm] = useState(emptyForm);
 
@@ -96,6 +98,26 @@ export default function PeoplePage() {
   async function toggleStatus(emp: any) {
     await fetch("/api/employees", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: emp.id, status: emp.status === "active" ? "inactive" : "active" }) });
     fetchData();
+  }
+
+
+  async function hardDelete(emp: any) {
+    setDeleting(true);
+    const res = await fetch('/api/employees', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: emp.id }),
+    });
+    const data = await res.json();
+    setDeleting(false);
+    setDeleteTarget(null);
+    if (data.hasHistory) {
+      setError('This employee has records. Deactivate instead of deleting.');
+    } else {
+      setSuccess('Employee deleted');
+      fetchData();
+      setTimeout(() => setSuccess(''), 3000);
+    }
   }
 
   function startEdit(emp: any) {
@@ -412,6 +434,36 @@ export default function PeoplePage() {
           </>
         )}
       </div>
+
+        {/* Delete confirmation modal */}
+        {deleteTarget && (
+          <div style={{
+            position: 'fixed', inset: 0, zIndex: 100,
+            background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
+          }}>
+            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, padding: 24, maxWidth: 340, width: '100%' }}>
+              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text)', marginBottom: 10 }}>Delete Employee?</div>
+              <div style={{ fontSize: 14, color: 'var(--text2)', marginBottom: 6 }}>
+                You are about to permanently delete <strong style={{ color: 'var(--text)' }}>{deleteTarget.name}</strong>.
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--red)', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 10, padding: '10px 12px', marginBottom: 20 }}>
+                ⚠ This cannot be undone. If they have attendance or report history, deactivate instead.
+              </div>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button onClick={() => setDeleteTarget(null)} style={{
+                  flex: 1, background: 'var(--surface2)', border: '1px solid var(--border2)',
+                  color: 'var(--text2)', borderRadius: 12, padding: 12, fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                }}>Cancel</button>
+                <button onClick={() => hardDelete(deleteTarget)} disabled={deleting} style={{
+                  flex: 1, background: 'var(--red)', border: 'none',
+                  color: '#fff', borderRadius: 12, padding: 12, fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                  opacity: deleting ? 0.6 : 1,
+                }}>{deleting ? 'Deleting...' : 'Delete'}</button>
+              </div>
+            </div>
+          </div>
+        )}
     </Shell>
   );
 }

@@ -4,6 +4,7 @@ import { useSession } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import Shell from "@/components/Shell";
 import { Card, Btn, SectionTitle } from "@/components/ui";
+import Link from "next/link";
 
 export default function SettingsPage() {
   const { data: session, isPending } = useSession();
@@ -47,7 +48,7 @@ export default function SettingsPage() {
     fetchData();
   }
 
-  if (isPending) return null;
+  if (isPending) return <div style={{ minHeight: "100dvh", background: "var(--bg)" }} />;
 
   return (
     <Shell role="admin" title="Settings">
@@ -123,7 +124,7 @@ export default function SettingsPage() {
         {/* Logs link */}
         <div>
           <SectionTitle>System</SectionTitle>
-          <a href='/admin/logs' style={{
+          <Link href='/admin/logs' style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             background: 'var(--surface)', border: '1px solid var(--border)',
             borderRadius: 14, padding: '16px', textDecoration: 'none',
@@ -133,7 +134,7 @@ export default function SettingsPage() {
               <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 3 }}>Full audit trail of all actions</div>
             </div>
             <span style={{ color: 'var(--text3)', fontSize: 18 }}>›</span>
-          </a>
+          </Link>
         </div>
 
       </div>

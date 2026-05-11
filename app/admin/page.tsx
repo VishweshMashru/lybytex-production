@@ -49,7 +49,7 @@ export default function AdminOverview() {
   const activeCount = dashboard?.batchStats?.find((s: any) => s.status === "active")?.count || 0;
   const completedCount = dashboard?.batchStats?.find((s: any) => s.status === "completed")?.count || 0;
 
-  if (isPending) return null;
+  if (isPending) return <div style={{ minHeight: "100dvh", background: "var(--bg)" }} />;
 
   return (
     <Shell role="admin" title="Dashboard">
@@ -91,7 +91,7 @@ export default function AdminOverview() {
               }}>
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{b.batchRef}</div>
-                  <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 2 }}>{b.fabricType?.name} · {b.totalPieces} pcs</div>
+                  <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 2 }}>{b.fabricType?.name} · {b.totalMeters}m</div>
                 </div>
                 <Badge label={b.currentDepartment?.name || "Incoming"} color="orange" />
               </div>

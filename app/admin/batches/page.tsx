@@ -2,8 +2,15 @@
 import { useState, useEffect } from "react";
 import { useSession } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Shell from "@/components/Shell";
-import { Card, Field, Select, Btn, Toast, ErrorBanner, Badge, SectionTitle } from "@/components/ui";
+import { Card, Field, Btn, Toast, ErrorBanner, Badge, SectionTitle } from "@/components/ui";
+
+const PHASE_BADGE: Record<string, { label: string; color: "orange" | "blue" | "green" | "gray" }> = {
+  pre_production: { label: "Pre-Prod",    color: "blue"   },
+  in_production:  { label: "On Floor",    color: "orange" },
+  completed:      { label: "Done",        color: "green"  },
+};
 
 export default function BatchesPage() {
   const { data: session, isPending } = useSession();
@@ -15,7 +22,8 @@ export default function BatchesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ batchRef: "", fabricTypeId: "", totalPieces: "", notes: "" });
+  const [filter, setFilter] = useState("active");
+  const [form, setForm] = useState({ batchRef: "", fabricTypeId: "", totalMeters: "", arrivalDate: "", supplierName: "", notes: "" });
 
   useEffect(() => {
     if (isPending) return;
@@ -38,30 +46,37 @@ export default function BatchesPage() {
       const btypes = await btRes.json();
       const res = await fetch("/api/batches", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, totalPieces: parseInt(form.totalPieces), batchIdTypeId: btypes[0]?.id }),
+        body: JSON.stringify({ ...form, totalMeters: parseInt(form.totalMeters), batchIdTypeId: btypes[0]?.id }),
       });
       if (res.ok) {
         setSuccess("Batch created"); setShowForm(false);
-        setForm({ batchRef: "", fabricTypeId: "", totalPieces: "", notes: "" });
+        setForm({ batchRef: "", fabricTypeId: "", totalMeters: "", arrivalDate: "", supplierName: "", notes: "" });
         fetchData(); setTimeout(() => setSuccess(""), 3000);
       } else { const d = await res.json(); setError(d.error || "Failed"); }
     } finally { setSubmitting(false); }
   }
 
-  async function markComplete(id: string) {
-    await fetch(`/api/batches/${id}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "completed" }),
+  async function deleteBatch(id: string) {
+    if (!confirm("Delete this batch and all its journey logs?")) return;
+    await fetch("/api/batches", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
     });
-    setSuccess("Batch marked complete");
-    setTimeout(() => setSuccess(""), 3000);
     fetchData();
   }
 
   if (isPending || loading) return <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text2)" }}>Loading...</div>;
 
-  const active = batches.filter(b => b.status === "active");
-  const done = batches.filter(b => b.status === "completed");
+  const filtered = batches.filter(b => {
+    if (filter === "active") return b.status === "active";
+    if (filter === "completed") return b.status === "completed";
+    return true;
+  });
+
+  const preProd  = filtered.filter(b => (b.phase || "pre_production") === "pre_production");
+  const onFloor  = filtered.filter(b => b.phase === "in_production");
+  const done     = filtered.filter(b => b.status === "completed");
 
   return (
     <Shell role="admin" title="Batches">
@@ -69,6 +84,20 @@ export default function BatchesPage() {
 
         {success && <Toast message={success} />}
         {error && <ErrorBanner message={error} />}
+
+        {/* Stats */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+          {[
+            { label: "Pre-Production", value: batches.filter(b => (b.phase || "pre_production") === "pre_production" && b.status === "active").length, color: "var(--blue)" },
+            { label: "On Floor",       value: batches.filter(b => b.phase === "in_production").length,  color: "var(--accent)" },
+            { label: "Completed",      value: batches.filter(b => b.status === "completed").length,     color: "var(--green)"  },
+          ].map(s => (
+            <div key={s.label} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 14px" }}>
+              <div style={{ fontSize: 22, fontWeight: 700, color: s.color }}>{s.value}</div>
+              <div style={{ fontSize: 10, color: "var(--text2)", marginTop: 3 }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
 
         <Btn onClick={() => setShowForm(!showForm)} variant={showForm ? "ghost" : "primary"}>
           {showForm ? "Cancel" : "+ New Batch"}
@@ -88,10 +117,20 @@ export default function BatchesPage() {
                   {fabricTypes.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
               </Field>
-              <Field label="Total Pieces *">
-                <input type="number" value={form.totalPieces} onChange={e => setForm(p => ({ ...p, totalPieces: e.target.value }))}
+              <Field label="Total Meters *">
+                <input type="number" value={form.totalMeters} onChange={e => setForm(p => ({ ...p, totalMeters: e.target.value }))}
                   required style={{ borderRadius: 10, padding: "12px 14px" }} />
               </Field>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <Field label="Arrival Date">
+                  <input type="date" value={form.arrivalDate} onChange={e => setForm(p => ({ ...p, arrivalDate: e.target.value }))}
+                    style={{ borderRadius: 10, padding: "12px 14px" }} />
+                </Field>
+                <Field label="Supplier Name">
+                  <input value={form.supplierName} onChange={e => setForm(p => ({ ...p, supplierName: e.target.value }))}
+                    placeholder="e.g. Ravi Textiles" style={{ borderRadius: 10, padding: "12px 14px" }} />
+                </Field>
+              </div>
               <Field label="Notes">
                 <input value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
                   placeholder="Optional..." style={{ borderRadius: 10, padding: "12px 14px" }} />
@@ -101,51 +140,102 @@ export default function BatchesPage() {
           </Card>
         )}
 
-        {active.length > 0 && (
+        {/* Filter */}
+        <div style={{ display: "flex", gap: 8 }}>
+          {["active", "completed", "all"].map(f => (
+            <button key={f} onClick={() => setFilter(f)} style={{
+              background: filter === f ? "var(--accent)" : "var(--surface)",
+              border: filter === f ? "none" : "1px solid var(--border)",
+              color: filter === f ? "#fff" : "var(--text2)",
+              borderRadius: 20, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer",
+            }}>{f.charAt(0).toUpperCase() + f.slice(1)}</button>
+          ))}
+        </div>
+
+        {/* Pre-production batches */}
+        {preProd.length > 0 && (
           <div>
-            <SectionTitle>Active ({active.length})</SectionTitle>
+            <SectionTitle>Pre-Production — External Processing ({preProd.length})</SectionTitle>
             <Card style={{ padding: 0, overflow: "hidden" }}>
-              {active.map((b, i) => (
-                <div key={b.id} style={{ padding: "14px 16px", borderBottom: i < active.length - 1 ? "1px solid var(--border)" : "none" }}>
-                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
+              {preProd.map((b, i) => (
+                <Link key={b.id} href={`/admin/batches/${b.id}`} style={{ textDecoration: "none", display: "block" }}>
+                  <div style={{
+                    padding: "14px 16px",
+                    borderBottom: i < preProd.length - 1 ? "1px solid var(--border)" : "none",
+                    display: "flex", alignItems: "center", justifyContent: "space-between",
+                  }}>
                     <div>
-                      <div style={{ fontSize: 14, fontWeight: 700 }}>{b.batchRef}</div>
-                      <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 2 }}>{b.fabricType?.name} · {b.totalPieces} pcs</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{b.batchRef}</div>
+                      <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 2 }}>{b.fabricType?.name} · {b.totalMeters}m</div>
                       <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 2 }}>{new Date(b.createdAt).toLocaleDateString("en-IN")}</div>
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
-                      <Badge label={b.currentDepartment?.name || "Incoming"} color="orange" />
-                      <button onClick={() => markComplete(b.id)} style={{
-                        background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.3)",
-                        color: "var(--green)", fontSize: 11, fontWeight: 700,
-                        padding: "5px 10px", borderRadius: 8, cursor: "pointer", minHeight: "auto",
-                      }}>Mark Complete ✓</button>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <Badge label="Pre-Prod" color="blue" />
+                      <span style={{ color: "var(--text3)", fontSize: 16 }}>›</span>
                     </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </Card>
           </div>
         )}
 
-        {done.length > 0 && (
+        {/* On factory floor */}
+        {onFloor.length > 0 && (
+          <div>
+            <SectionTitle>On Factory Floor ({onFloor.length})</SectionTitle>
+            <Card style={{ padding: 0, overflow: "hidden" }}>
+              {onFloor.map((b, i) => (
+                <Link key={b.id} href={`/admin/batches/${b.id}`} style={{ textDecoration: "none", display: "block" }}>
+                  <div style={{
+                    padding: "14px 16px",
+                    borderBottom: i < onFloor.length - 1 ? "1px solid var(--border)" : "none",
+                    display: "flex", alignItems: "center", justifyContent: "space-between",
+                  }}>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{b.batchRef}</div>
+                      <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 2 }}>{b.fabricType?.name} · {b.totalMeters}m</div>
+                      <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 2 }}>{b.currentDepartment?.name || "Laser Cutting"}</div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <Badge label="On Floor" color="orange" />
+                      <span style={{ color: "var(--text3)", fontSize: 16 }}>›</span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </Card>
+          </div>
+        )}
+
+        {/* Completed */}
+        {done.length > 0 && filter !== "active" && (
           <div>
             <SectionTitle>Completed ({done.length})</SectionTitle>
             <Card style={{ padding: 0, overflow: "hidden" }}>
               {done.map((b, i) => (
-                <div key={b.id} style={{ padding: "14px 16px", borderBottom: i < done.length - 1 ? "1px solid var(--border)" : "none", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div>
-                    <div style={{ fontSize: 14, fontWeight: 700 }}>{b.batchRef}</div>
-                    <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 2 }}>{b.fabricType?.name} · {b.totalPieces} pcs</div>
+                <Link key={b.id} href={`/admin/batches/${b.id}`} style={{ textDecoration: "none", display: "block" }}>
+                  <div style={{
+                    padding: "14px 16px",
+                    borderBottom: i < done.length - 1 ? "1px solid var(--border)" : "none",
+                    display: "flex", alignItems: "center", justifyContent: "space-between",
+                  }}>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{b.batchRef}</div>
+                      <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 2 }}>{b.fabricType?.name} · {b.totalMeters}m</div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <Badge label="Done" color="green" />
+                      <span style={{ color: "var(--text3)", fontSize: 16 }}>›</span>
+                    </div>
                   </div>
-                  <Badge label="Done" color="green" />
-                </div>
+                </Link>
               ))}
             </Card>
           </div>
         )}
 
-        {batches.length === 0 && !showForm && (
+        {filtered.length === 0 && !showForm && (
           <div style={{ textAlign: "center", color: "var(--text3)", padding: "40px 0", fontSize: 14 }}>No batches yet</div>
         )}
       </div>
